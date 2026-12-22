@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}账号详情{% endblock %}
+{% block content %}
+<div class="heading"><div><a href="/admin/users">← 用户管理</a><h1>{{ member.username }}</h1></div><a class="pill" href="/admin/runs?user={{ member.id }}">训练记录 →</a></div>
+<section class="panel">
+<h2>{{ '管理员' if member.admin else '已启用' if member.enabled==1 else '已注销' if member.enabled<0 else '已停用' }}</h2>
+<p>账号编号 {{ member.id }}　·　注册时间 {{ member.created_at|localtime }}</p>
+{% if member.enabled>=0 and not member.admin %}
+<form method="post" action="/admin/users" class="formgrid">{{ hidden() }}
+<input type="hidden" name="id" value="{{ member.id }}">
+<label>账号<input name="username" value="{{ member.username }}" maxlength="32" required></label>
+{{ fields(member) }}<button name="action" value="edit">保存资料</button></form>
+<div class="inline">
+<form method="post" action="/admin/users">{{ hidden() }}<input type="hidden" name="id" value="{{ member.id }}"><button name="action" value="{{ 'disable' if member.enabled else 'enable' }}" class="secondary">{{ '禁用账号' if member.enabled else '启用账号' }}</button></form>
+<form method="post" action="/admin/users" data-confirm="账号资料会被清除，训练记录会保留。确定继续？">{{ hidden() }}<input type="hidden" name="id" value="{{ member.id }}"><button name="action" value="remove" class="danger">注销账号</button></form>
+</div>
+<details><summary>重置登录密码</summary>
+<form class="inline" method="post" action="/admin/users" data-confirm="重置后该用户需要重新登录，进行中的训练将结束。">{{ hidden() }}
+<input type="hidden" name="id" value="{{ member.id }}"><input type="hidden" name="username" value="{{ member.username }}">
+<input type="password" name="password" minlength="8" maxlength="128" required autocomplete="new-password" placeholder="新密码，至少 8 个字符">
+<button name="action" value="reset">重置密码</button></form></details>
+{% elif member.admin %}
+<p>{{ member.nickname or '—' }}　{{ member.gender or '—' }}　{{ member.age or '—' }} 岁　{{ member.height or '—' }} cm　{{ member.weight or '—' }} kg</p>
+{% endif %}</section>
+{% include "statistics.html" %}
+{% endblock %}

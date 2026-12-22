@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}个人资料{% endblock %}
+{% block content %}
+<div class="heading"><div><span class="kicker">MY PROFILE</span><h1>个人资料</h1></div><a href="/training">返回训练 →</a></div>
+<section class="panel"><h2>{{ g.user.username }}</h2><p>注册时间　{{ g.user.created_at|localtime }}</p>
+<form method="post" class="formgrid">{{ hidden() }}{{ fields(member) }}<button>保存资料</button></form></section>
+{% endblock %}

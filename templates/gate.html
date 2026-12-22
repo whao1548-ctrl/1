@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,"><title>正在打开页面 · Workout Coach</title>
+</head><body>
+<p role="status">正在加载页面…</p>
+<a href="{{ '/admin/login' if g.admin_view else '/login' }}">返回登录</a>
+<noscript>请启用 JavaScript 后重新登录。</noscript>
+<script>
+(async () => {
+  const admin = {{ g.admin_view|tojson }};
+  const login = admin ? "/admin/login" : "/login";
+  try {
+    const token = sessionStorage.getItem(admin ? "coachAdmin" : "coachUser");
+    const type = performance.getEntriesByType("navigation")[0]?.type;
+    const internal = document.referrer.startsWith(location.origin + "/");
+    if (!token || (type === "navigate" && !internal)) return location.replace(login);
+
+    const reply = await fetch(location.href, {headers: {"X-Tab-Token": token}});
+    if (reply.status === 401 || reply.status === 403) return location.replace(login);
+    if (!reply.ok) throw new Error();
+    const page = new DOMParser().parseFromString(await reply.text(), "text/html");
+    if (!page.querySelector("main")) throw new Error();
+    if (reply.redirected) history.replaceState(null, "", reply.url);
+
+    // Attach the complete page before running its scripts in their original order.
+    const scripts = Array.from(page.querySelectorAll('script:not([type]),script[type="text/javascript"]'));
+    for (const script of scripts) script.remove();
+    document.head.replaceChildren(...page.head.childNodes);
+    document.body.replaceWith(page.body);
+    for (const original of scripts) {
+      const script = document.createElement("script");
+      if (original.src) {
+        script.src = original.getAttribute("src");
+        await new Promise((resolve, reject) => {
+          script.onload = resolve;
+          script.onerror = reject;
+          document.body.append(script);
+        });
+      } else {
+        script.textContent = original.textContent;
+        document.body.append(script);
+      }
+    }
+  } catch {
+    const status = document.createElement("p");
+    status.textContent = "页面加载失败，请刷新重试，或返回登录。";
+    const link = document.createElement("a");
+    link.href = login;
+    link.textContent = "返回登录";
+    document.body.replaceChildren(status, link);
+  }
+})();
+</script></body></html>

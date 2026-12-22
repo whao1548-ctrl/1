@@ -1,0 +1,40 @@
+{% macro hidden() %}<input type="hidden" name="csrf" value="{{ csrf() }}">{% if g.token %}<input type="hidden" name="tab_token" value="{{ g.token }}">{% endif %}{% endmacro %}
+{% macro fields(u) %}
+<label>昵称<input name="nickname" autocomplete="nickname" value="{{ u.nickname or '' }}" maxlength="24" required></label>
+<label>性别<select required name="gender"><option value="">请选择</option>{% for v in ['男','女','其他','不透露'] %}<option {{ 'selected' if u.gender==v }}>{{ v }}</option>{% endfor %}</select></label>
+<label>年龄（岁）<input name="age" value="{{ u.age or '' }}" type="number" min="1" max="120" required></label>
+<label>身高（厘米）<input name="height" value="{{ u.height or '' }}" type="number" min="40" max="260" step="0.1" required></label>
+<label>体重（公斤）<input name="weight" value="{{ u.weight or '' }}" type="number" min="5" max="500" step="0.1" required></label>
+{% endmacro %}
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="csrf" content="{{ csrf() }}">
+<title>{% block title %}实时训练{% endblock %} · Workout Coach</title>
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/training.css">
+<link rel="stylesheet" href="/static/portal.css">
+</head>
+<body class="{{ 'admin' if g.admin_view else 'athlete' }} {{ 'entry' if not g.user }}">
+<script src="/static/session.js"></script>
+<header><nav>
+<a class="brand" href="{{ '/admin' if g.admin_view else '/training' }}"><span>W</span> {{ 'WORKOUT / 管理' if g.admin_view else 'WORKOUT' }}</a>
+{% if g.user %}
+<div class="links">
+{% set items=[('/admin','总览'),('/admin/users','用户'),('/admin/runs','训练数据'),('/admin/device','设备'),('/admin/logs','日志')] if g.admin_view else [('/training','实时训练'),('/training/history','训练记录'),('/insights','数据分析'),('/profile','个人资料')] %}
+{% for url,label in items %}<a class="{{ 'active' if request.path==url or (url!='/admin' and url!='/training' and request.path.startswith(url+'/')) }}" href="{{ url }}">{{ label }}</a>{% endfor %}
+</div>
+<form method="post" action="/logout" class="user">{{ hidden() }}<span>{{ g.user.nickname or g.user.username }}</span><button class="link">退出</button></form>
+{% else %}
+<a href="{{ '/login' if g.admin_view else '/admin/login' }}">{{ '返回用户登录' if g.admin_view else '管理员入口' }} ↗</a>
+{% endif %}
+</nav></header>
+<main>
+{% for msg in get_flashed_messages() %}<p class="notice" role="status">{{ msg }}</p>{% endfor %}
+{% block content %}{% endblock %}
+</main>
+</body>
+</html>

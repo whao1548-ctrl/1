@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}系统管理{% endblock %}
+{% block content %}
+<div class="heading"><div><span class="kicker">DEVICE</span><h1>设备管理</h1></div><a href="/admin">返回总览 →</a></div>
+<section class="panel">
+<div class="row"><h2>设备设置</h2><small>{{ {'starting':'启动中','running':'正在训练','stopping':'正在结束','stopped':'待机','testing':'正在测试','error':'训练中断'}.get(live.state) }}</small></div>
+<p>保存后，下次开始训练时生效。摄像头和推理数据在实时训练页查看。</p>
+<form method="post" action="/settings">{{ hidden() }}
+<div class="formgrid">
+<label>摄像头编号<input type="number" name="camera" min="0" max="32" value="{{ settings.camera }}" required></label>
+<label>画面分辨率<select name="resolution">{% for size in ['640x480','320x240'] %}<option {{ 'selected' if size==settings.width|string+'x'+settings.height|string }}>{{ size }}</option>{% endfor %}</select></label>
+<label>推理宽度<select name="infer_width">{% for n in [320,480,640] %}<option {{ 'selected' if settings.infer_width==n }}>{{ n }}</option>{% endfor %}</select></label>
+<label>摄像头格式<select name="pixel_format">{% for v,label in [('auto','自动'),('MJPG','MJPG'),('YUYV','YUYV')] %}<option value="{{ v }}" {{ 'selected' if settings.pixel_format==v }}>{{ label }}</option>{% endfor %}</select></label>
+<label>请求采集帧率（FPS）<input type="number" name="capture_fps" value="{{ settings.capture_fps }}" min="1" max="60" required></label>
+<label>纠错灵敏度<select name="feedback_level">{% for value,label in [('low','低'),('normal','标准'),('high','高')] %}<option value="{{ value }}" {{ 'selected' if value==settings.feedback_level }}>{{ label }}</option>{% endfor %}</select></label>
+<label>人数检测<select name="max_poses"><option value="2" {{ 'selected' if settings.max_poses==2 }}>开启多人提醒</option><option value="1" {{ 'selected' if settings.max_poses==1 }}>仅检测一人，无法提醒多人</option></select></label>
+<label>语音提示<select name="voice"><option value="off">关闭</option><option value="on" {{ 'selected' if settings.voice }}>开启</option></select></label>
+</div>
+<details><summary>旧版独立程序设置</summary><div class="formgrid">
+<label>旧版动作<select name="exercise"><option value="squat">深蹲</option><option value="pushup" {{ 'selected' if settings.exercise=='pushup' }}>俯卧撑</option></select></label>
+<label>旧版推理间隔<input name="infer_every" type="number" min="1" max="120" value="{{ settings.infer_every }}"></label></div></details>
+<button>保存设置</button>
+</form></section>
+<section class="panel"><h2>动作标准</h2>
+<p>深蹲、弓步蹲看膝角，俯卧撑、弯举看肘角。关节弯到计数角或更小时进入峰值。活动范围用于评分，表示一次动作中最大角与最小角的差。</p>
+<form method="post" action="/admin/standards">{{ hidden() }}
+<div class="scroll"><table><thead><tr><th>动作</th><th>计数角（°）</th><th>目标活动范围（°）</th></tr></thead><tbody>
+{% for key,s in standards.items() %}<tr><th>{{ labels[key] }}</th>
+<td><input type="number" aria-label="{{ labels[key] }}计数角" name="peak_{{ key }}" value="{{ s.peak }}" min="1" max="{{ defaults[key].start-1 }}" required></td>
+<td><input type="number" aria-label="{{ labels[key] }}目标活动范围" name="range_{{ key }}" value="{{ s.range_target }}" min="1" max="180" required></td></tr>{% endfor %}
+</tbody></table></div><button>保存动作标准</button></form></section>
+<section class="panel" id="benchmark">
+<h2>树莓派帧率对比</h2>
+<p>点击后会打开摄像头约 45 秒，依次测试 320、480、640 三种推理宽度。请侧身入镜并保持相近的动作节奏。测试固定请求 640 × 480 画面，沿用已保存的摄像头、格式和人数设置。不会保存图像或计入训练。</p>
+<div class="inline"><button id="run-test">开始对比</button><button class="secondary" id="cancel-test" hidden>停止测试</button></div>
+<p id="test-message" role="status"></p>
+<div class="scroll"><table><thead><tr><th>推理宽度</th><th>采集 FPS</th><th>推理 FPS</th><th>有效 FPS</th><th>单人帧 %</th><th>读取 ms</th><th>推理中位 ms</th><th>推理 P95 ms</th><th>实际模式</th></tr></thead><tbody id="test-rows"></tbody></table></div>
+<small>有效帧只统计已确认的动作。静止时该数值可能为零。结果保留到下次训练或测试开始。</small>
+</section>
+<script src="/static/benchmark.js"></script>
+{% endblock %}

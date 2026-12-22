@@ -1,0 +1,6 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>正在登录</title>
+<body>正在登录…
+<script>
+sessionStorage.setItem({{ ('coachAdmin' if g.admin_view else 'coachUser')|tojson }}, {{ token|tojson }});
+location.replace({{ destination|tojson }});
+</script></body></html>

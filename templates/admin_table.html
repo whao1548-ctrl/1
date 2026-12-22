@@ -1,0 +1,6 @@
+<div class="scroll"><table class="admin-runs"><thead><tr><th>训练编号</th><th>账号</th><th>开始时间</th><th>有效 / 尝试</th><th>平均分</th><th>状态</th><th>操作</th></tr></thead>
+<tbody>{% for r in runs %}<tr>
+<td>#{{ r.id }}</td><td>{% if r.user_id %}<a href="/admin/users/{{ r.user_id }}">{{ r.username }}</a>{% else %}未分配{% endif %}</td>
+<td>{{ r.started_at|localtime }}</td><td>{{ r.reps }} / {{ r.attempts }}</td>
+<td>{{ '%.1f'|format(r.score) if r.score is not none else '—' }}</td><td>{{ {'completed':'已完成','interrupted':'已中断','running':'进行中'}.get(r.status,r.status) }}</td>
+<td><a href="/admin/runs/{{ r.id }}">详情 →</a></td></tr>{% else %}<tr><td colspan="7">暂无训练记录。</td></tr>{% endfor %}</tbody></table></div>

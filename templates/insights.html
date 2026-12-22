@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}数据分析{% endblock %}
+{% block content %}
+<div class="heading"><div><span class="kicker">MY PERFORMANCE</span><h1>数据分析</h1></div><a href="/training/history">查看记录 →</a></div>
+<div class="metrics">
+{% for label,value,unit in [('累计有效',data.reps,'次'),('连续训练',data.streak,'天'),('动作规范率',data.form_rate,'%'),('目标完成率',data.goal_rate,'%')] %}
+<article><small>{{ label }}</small><div><b>{{ value if value is not none else '—' }}</b> {{ unit }}</div></article>
+{% endfor %}</div>
+<section class="panel">
+<div class="row"><h2>训练趋势</h2><div class="tabs">{% for key,label in [('day','日'),('week','周'),('month','月')] %}<a class="{{ 'picked' if data.period==key }}" href="?period={{ key }}">{{ label }}</a>{% endfor %}</div></div>
+<div class="scroll"><div class="chart trend">{% for d,n in data.buckets.items() %}
+<div title="{{ d }} 起 · {{ n }} 次"><b>{{ n }}</b><i style="height:{{ 150*n/data.maximum }}px"></i><small>{{ d.strftime('%y.%m' if data.period=='month' else '%m-%d') }}</small></div>{% endfor %}</div></div>
+<small>{{ {'day':'近 7 天','week':'近 8 周，周一为每周起点','month':'近 12 个月'}[data.period] }} · 共 {{ data.buckets.values()|sum }} 次有效动作</small>
+</section>
+{% include "statistics.html" %}
+<footer>规范率按有效且达到 80 分的次数占全部有评分尝试的比例计算。连续训练从今天或昨天向前统计，每天至少一次有效动作。</footer>
+{% endblock %}

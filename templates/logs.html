@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}日志和备份{% endblock %}
+{% block content %}
+<div class="heading"><div><span class="kicker">SYSTEM</span><h1>日志与备份</h1></div><form action="/admin/backup" method="post">{{ hidden() }}<button>备份到树莓派</button></form></div>
+<section class="panel"><h2>操作日志</h2><p>备份包含用户资料和训练记录，保存在树莓派的 data/backups 目录。</p>
+<div class="scroll"><table><thead><tr><th>时间</th><th>操作人</th><th>操作</th><th>对象编号或文件</th></tr></thead><tbody>
+{% for e in events %}<tr><td>{{ e.created_at|localtime }}</td><td>{{ e.username or '系统' }}</td><td>{{ e.action }}</td><td>{{ e.subject }}</td></tr>{% endfor %}</tbody></table></div>
+{% if events|length==80 %}<a href="?before={{ events[-1].id }}">更早日志 →</a>{% endif %}</section>
+<details class="panel"><summary>服务运行日志 · 最近 80 行</summary><pre>{{ lines|join('\n') or '暂无运行日志。' }}</pre></details>
+{% endblock %}

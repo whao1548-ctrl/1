@@ -1,0 +1,71 @@
+:root{color-scheme:dark;--bg:#101210;--panel:#1a1e1a;--line:#333933;--text:#f3f6ef;--muted:#abb3a8;--accent:#bef264;font:16px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body,h1,h2,p,form{margin:0}
+body{background:var(--bg);color:var(--text);font-variant-numeric:tabular-nums}
+header{border-bottom:1px solid var(--line);background:#151815}
+nav,main{width:min(1140px,92%);margin:auto}
+nav,.brand,.links,.user,.row,.line,.heading,.buttons,.inline,.mirror,.pill,.counts{display:flex;align-items:center;gap:14px}
+nav,.row,.line,.heading{justify-content:space-between}
+nav{min-height:76px}
+.brand,.brand:hover{font-size:17px;letter-spacing:.12em;color:var(--text);font-weight:850}
+.brand span{font-size:23px;letter-spacing:-.06em;font-weight:1000;text-align:center;width:39px;line-height:39px;border-radius:12px;background:var(--accent);color:#151b10}
+a,.link{color:var(--accent);text-decoration:none;font-weight:550;cursor:pointer}
+a:hover,.link:hover{color:white}
+.links{gap:32px}
+.links a{color:var(--muted);padding:24px 0 22px;border-bottom:3px solid transparent}
+.links a.active,.links a:hover{color:var(--accent);border-color:var(--accent)}
+.user span{max-width:12ch;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+.link{background:transparent;padding:0;font-size:14px}
+main{padding:34px 0 64px}
+.heading{margin-bottom:22px}
+h1{font-size:clamp(26px,3vw,34px);letter-spacing:-.02em;margin-top:6px}
+h2{font-size:21px;letter-spacing:.01em}
+p,small,.user,footer,summary span{color:var(--muted)}
+small,footer,.user,summary span{font-size:14px}
+p{margin:10px 0}
+footer{text-align:center;margin-top:24px}
+.kicker{color:var(--accent);font-size:12px;font-weight:750;letter-spacing:.17em}
+.pill,.notice{font-size:14px;background:#25301d;border:1px solid #3d4f2f;color:var(--accent);padding:8px 16px;border-radius:30px}
+.pill{white-space:nowrap}
+.notice{border-radius:10px;margin:0 0 18px}
+.panel{padding:26px;background:var(--panel);border:1px solid var(--line);border-radius:18px;min-width:0;margin-bottom:20px}
+.grid,.formgrid,.stack,.live{display:grid;gap:20px}
+.grid,.formgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.grid .panel{margin:0}
+.formgrid{margin:22px 0}
+.line{padding:13px 0;font-size:15px;border-bottom:1px solid var(--line)}
+.line b{flex:none}
+label{font-size:15px;color:#e4e9e1}
+button,input,select{font:inherit;min-width:0;min-height:44px;border-radius:10px;transition:background .15s}
+button{border:0;background:var(--accent);color:#17200e;padding:10px 20px;font-weight:700;cursor:pointer;white-space:nowrap}
+button:hover{filter:brightness(1.09)}
+button:disabled{opacity:.5;cursor:default}
+button.secondary{background:#2a3029;color:var(--text);border:1px solid #475044}
+input,select{color:var(--text);background:#111511;border:1px solid #3c4439;padding:9px 12px;width:100%;display:block;margin-top:7px;accent-color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.inline{margin:18px 0 0;gap:10px;flex-wrap:wrap}
+.inline input,.inline select{margin:0;flex:1 1 100px}
+.inline button{font-size:15px}
+.login{max-width:440px;margin:6vh auto;padding:clamp(24px,4vw,40px)}
+.login .stack{margin-top:26px}
+.switch{display:block;margin-top:22px;text-align:center}
+.scroll{overflow:auto;margin:12px 0}
+table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap;font-size:15px}
+td,th{padding:14px 20px 14px 0;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-size:14px;font-weight:500}
+details{border-top:1px solid var(--line);padding:16px 0}
+summary{cursor:pointer;font-weight:600}
+summary::marker{color:var(--accent)}
+summary span{margin-left:10px;font-weight:400}
+@media(max-width:800px){
+nav{flex-wrap:wrap;gap:4px;padding-top:14px}
+.links{order:3;width:100%;justify-content:center;gap:clamp(16px,7vw,38px)}
+.links a{font-size:15px;padding:14px 0 10px}
+main{padding-top:22px}
+.grid,.formgrid{grid-template-columns:1fr}
+.panel{padding:18px;border-radius:14px}
+.row,.line{gap:8px}
+.user span{max-width:7ch}
+summary span{display:block;margin:5px 0 0}
+}

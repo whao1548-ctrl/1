@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}用户管理{% endblock %}
+{% block content %}
+<div class="heading"><div><span class="kicker">MEMBERS</span><h1>用户管理</h1></div><span class="pill">共 {{ users|length }} 个账号</span></div>
+<details class="panel"><summary>＋ 创建用户</summary>
+<form class="formgrid" method="post" action="/admin/users">{{ hidden() }}
+<label>账号<input name="username" required maxlength="32"></label>
+<label>初始密码<input name="password" type="password" minlength="8" maxlength="128" autocomplete="new-password" required></label>
+{{ fields({}) }}<button name="action" value="create">创建并启用</button></form></details>
+<section class="panel">
+<div class="row"><h2>全部账号</h2><input id="search" type="search" placeholder="按账号或昵称搜索" aria-label="查找用户"></div>
+<div class="scroll"><table class="members"><thead><tr><th>账号</th><th>昵称</th><th>状态</th><th>训练场次</th><th>注册时间</th><th>管理</th></tr></thead>
+<tbody>{% for u in users %}<tr data-member="{{ u.username }} {{ u.nickname or '' }}">
+<td><a href="/admin/users/{{ u.id }}">{{ u.username }}</a></td><td>{{ u.nickname or '—' }}</td><td><span class="status {{ 'off' if not u.enabled }}">{{ '管理员' if u.admin else '已启用' if u.enabled else '已停用' }}</span></td><td>{{ u.runs }}</td><td>{{ u.created_at|localtime }}</td>
+<td><form class="row" action="/admin/users" method="post">{{ hidden() }}<input type="hidden" name="id" value="{{ u.id }}"><a href="/admin/users/{{ u.id }}">查看资料</a>
+{% if not u.admin %}<button name="action" value="{{ 'disable' if u.enabled else 'enable' }}" class="{{ 'secondary' if u.enabled }}">{{ '禁用' if u.enabled else '启用' }}</button>{% endif %}</form></td></tr>
+{% endfor %}</tbody></table></div></section>
+<script>
+document.getElementById("search").oninput=e=>{
+  for(const row of document.querySelectorAll("[data-member]")) row.hidden=!row.dataset.member.toLowerCase().includes(e.target.value.toLowerCase().trim());
+};
+</script>
+{% endblock %}

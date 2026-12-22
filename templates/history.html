@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}训练记录{% endblock %}
+{% block content %}
+<div class="heading"><div><a href="/training">← 返回训练</a><h1>训练记录</h1></div><form method="post" action="/training/export.csv">{{ hidden() }}<button class="pill">导出 CSV ↓</button></form></div>
+<section class="panel">{% include "runs.html" %}</section>
+<footer>按树莓派当地时间显示。平均分只统计有效动作。</footer>
+{% endblock %}

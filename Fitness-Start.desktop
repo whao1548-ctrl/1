@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=健身训练系统
+Comment=启动健身训练网页
+Exec=bash /home/pi/Desktop/1/start_fitness.sh
+Path=/home/pi/Desktop/1
+Icon=applications-utilities
+Terminal=true
+Categories=Utility;

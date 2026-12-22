@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}训练数据{% endblock %}
+{% block content %}
+<div class="heading"><div><span class="kicker">SESSION DATA</span><h1>训练数据</h1></div><form method="post" action="{{ '/export.csv' if legacy else '/admin/export' }}">{{ hidden() }}
+{% if uid is not none %}<input type="hidden" name="user" value="{{ uid }}">{% endif %}<button>导出 CSV ↓</button></form></div>
+<section class="panel">
+<div class="tabs"><a class="{{ 'picked' if not legacy }}" href="/admin/runs">全部训练</a><a class="{{ 'picked' if legacy }}" href="?legacy=1">旧版独立程序</a></div>
+{% if not legacy %}
+<form class="inline" action="/admin/runs" method="get"><select name="user" aria-label="筛选账号"><option value="">所有账号</option><option value="0" {{ 'selected' if uid==0 }}>未分配</option>
+{% for u in users %}<option value="{{ u.id }}" {{ 'selected' if uid==u.id }}>{{ u.username }}</option>{% endfor %}</select><button class="secondary">筛选记录</button></form>
+{% include "admin_table.html" %}
+{% if runs|length==50 %}<a href="?before={{ runs[-1].id }}&user={{ uid if uid is not none else '' }}">更早记录 →</a>{% endif %}
+{% else %}
+{% for r in old %}<div class="line"><span>{{ r.started_at|localtime }}　{{ labels.get(r.exercise, r.exercise) }}　{{ r.reps }} 次</span>
+{% if r.status!='running' %}<form method="post" action="/admin/runs/{{ r.id }}/delete" data-confirm="永久删除这条旧版训练记录？">{{ hidden() }}<input type="hidden" name="legacy" value="1"><button class="danger" name="confirm" value="{{ r.id }}">删除</button></form>{% endif %}</div>{% else %}<p>暂无旧记录。</p>{% endfor %}
+{% if old|length==50 %}<a href="?legacy=1&before={{ old[-1].id }}">更早记录 →</a>{% endif %}
+{% if goals %}<details><summary>升级前的未分配目标</summary>{% for x in goals %}<p>{{ x.day }}　{{ labels.get(x.exercise,x.exercise) }}　{{ x.target }} 次</p>{% endfor %}</details>{% endif %}
+{% endif %}
+</section>
+{% endblock %}

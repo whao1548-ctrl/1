@@ -1,0 +1,4 @@
+<div class="scroll"><table><thead><tr><th>开始时间</th><th>有效 / 尝试</th><th>平均分</th><th>状态</th><th></th></tr></thead>
+<tbody>{% for r in runs %}<tr><td>{{ r.started_at|localtime }}</td><td>{{ r.reps }} / {{ r.attempts }}</td><td>{{ '%.1f'|format(r.score) if r.score is not none else '—' }}</td><td>{{ {'completed':'已完成','running':'进行中','interrupted':'已中断'}.get(r.status,r.status) }}</td><td><a href="/training/history/{{ r.id }}{{ '?archive=1' if archive }}">查看详情 →</a></td></tr>
+{% else %}<tr><td colspan="5">暂无训练记录</td></tr>{% endfor %}</tbody></table></div>
+{% if runs|length == 50 %}<a href="?before={{ runs[-1].id }}{{ '#archive' if archive }}">更早的训练 →</a>{% endif %}

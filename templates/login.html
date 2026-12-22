@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% set heading = "创建管理员" if setup and management and local else ("首次使用" if setup else ("注册账号" if register else ("管理员登录" if management else "登录训练系统"))) %}
+{% block title %}{{ heading }}{% endblock %}
+{% block content %}
+<div class="entrance {{ 'wide' if register }}">
+<div class="cover">
+<p class="kicker">{{ 'WORKOUT / OPERATIONS' if management else 'WORKOUT / COACH' }}</p>
+<h1>{{ '训练管理中心' if management else '健身动作指导' }}</h1>
+<p>{{ '管理账号、查看训练数据和管理设备。' if management else '自动识别四种动作，记录每一次进步。' }}</p>
+{% if not management %}
+<svg viewBox="0 0 400 210" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round">
+<g opacity=".28"><path d="M12 192H385M7 142H345M66 92H389M120 42H386"/><circle cx="213" cy="109" r="92" stroke-dasharray="3 7"/></g>
+<g stroke-width="8" stroke-linejoin="round"><circle cx="258" cy="34" r="16"/><path d="M232 61L175 110L250 132L274 190H302M175 110L120 169L61 178M232 61L266 95L314 57M232 61L172 62L145 94"/></g>
+<g fill="currentColor"><circle cx="232" cy="61" r="8"/><circle cx="175" cy="110" r="8"/><circle cx="250" cy="132" r="8"/><circle cx="266" cy="95" r="8"/></g>
+</svg>
+{% else %}<div class="decor" aria-hidden="true">{% for h in [28,45,35,60,51,70,48,82,79,97] %}<i style="height:{{ h }}%"></i>{% endfor %}</div>{% endif %}
+</div>
+<section class="panel access">
+<h2>{{ heading }}</h2>
+{% if setup and not (management and local) %}
+<p>请先在树莓派本机浏览器创建管理员。用 VNC 打开树莓派桌面也可以。</p>
+{% if local %}<a href="/admin/login">创建管理员 →</a>{% else %}<p>完成后在此刷新页面。</p>{% endif %}
+{% else %}
+<p>{{ '请记好管理员账号和密码。' if setup else ('填写资料，注册成功后即可登录。' if register else '请输入账号和密码。') }}</p>
+<form method="post" class="{{ 'formgrid' if register else 'stack' }}">{{ hidden() }}
+<label>账号<input name="username" value="{{ member.username or '' }}" autocomplete="username" required maxlength="32" autofocus></label>
+<label>密码<input name="password" type="password" autocomplete="{{ 'new-password' if setup or register else 'current-password' }}" placeholder="至少 8 个字符" required minlength="8" maxlength="128"></label>
+{% if register %}{{ fields(member) }}{% endif %}
+<button>{{ '注册账号' if register else ('创建管理员' if setup else '登录') }}</button>
+</form>
+{% if not setup and not management %}<a class="switch" href="{{ '/login' if register else '/register' }}">{{ '已有账号，返回登录' if register else '首次使用？注册账号' }}</a>{% endif %}
+{% endif %}
+</section></div>
+{% endblock %}

@@ -1,0 +1,5 @@
+# Candidate versions for Python 3.11. Validate on Raspberry Pi OS ARM64.
+mediapipe==0.10.18
+numpy==1.26.4
+opencv-contrib-python==4.10.0.84
+Flask==3.0.3

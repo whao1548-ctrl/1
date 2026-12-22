@@ -1,0 +1,13 @@
+<section class="panel"><h2>个人最好成绩</h2>
+<div class="scroll"><table><thead><tr><th>动作</th><th>尝试</th><th>有效次数</th><th>单场最多</th><th>最高评分</th></tr></thead>
+<tbody>{% for key,label in labels.items() %}{% set e=data.exercises.get(key) %}
+<tr><td>{{ label }}</td><td>{{ e.attempts or 0 }}</td><td>{{ e.reps or 0 }}</td><td>{{ e.best_set or '—' }}</td><td>{{ e.best if e and e.best is not none else '—' }}</td></tr>
+{% endfor %}</tbody></table></div></section>
+<div class="grid">
+<section class="panel"><h2>目标完成情况</h2>
+<p>截至今天，已达成 {{ data.achieved }} / {{ data.goals|length }} 项</p>
+<div class="bounded">{% for goal in data.goals %}<div class="line"><small>{{ goal.day }}</small><span>{{ labels.get(goal.exercise, goal.exercise) }}</span><b>{{ goal.done }} / {{ goal.target }}</b></div>{% else %}<p>还没有设置目标。</p>{% endfor %}</div>
+</section>
+<section class="panel"><h2>常见错误排行</h2>
+{% for e in data.errors %}<div class="line"><small>{{ '%02d'|format(loop.index) }}</small><span>{{ e.text }}</span><b>{{ e.n }} 次</b></div>{% else %}<p>暂无纠正记录。</p>{% endfor %}</section>
+</div>
