@@ -8,6 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict
 from statistics import median
 
+from app.exercise_rules import COUNTER_RULES
 from app.models.training_repository import utc_now
 from app.services.motion import MotionAnalyzer
 from app.services.speech_service import SpeechService
@@ -46,7 +47,9 @@ class TrainingService:
                 values["state"] = "stopping"
             self._status.update(values)
 
-    def start(self, settings, owner):
+    def start(self, settings, owner, exercise):
+        if exercise not in COUNTER_RULES:
+            raise ValueError("请选择一个训练动作")
         with self._lock:
             if self._thread and self._thread.is_alive():
                 return False
@@ -54,11 +57,11 @@ class TrainingService:
                 if not self.vision.stop(timeout=0):
                     return False
                 self.vision = None
-            run_id = self.repository.start(owner)
+            run_id = self.repository.start(owner, exercise)
             self._stop.clear()
-            self._status = dict(state="starting", owner=owner, run_id=run_id, exercise=None,
-                                phase="IDLE", reps={}, feedback=[], saving=False)
-            self._thread = threading.Thread(target=self._run, args=(run_id, dict(settings)),
+            self._status = dict(state="starting", owner=owner, run_id=run_id, exercise=exercise,
+                                phase="IDLE", reps={exercise: 0}, feedback=[], saving=False)
+            self._thread = threading.Thread(target=self._run, args=(run_id, dict(settings), exercise),
                                             name="training", daemon=True)
             self._thread.start()
             return True
@@ -95,7 +98,7 @@ class TrainingService:
                     raise
                 time.sleep(0.15 * (attempt + 1))
 
-    def _run(self, run_id, settings):
+    def _run(self, run_id, settings, exercise):
         vision = speech = None
         samples, pending = [], deque()
         times = deque(maxlen=1800)
@@ -115,7 +118,8 @@ class TrainingService:
             samples = []
 
         try:
-            analyzer = MotionAnalyzer(settings.get("standards"), settings.get("feedback_level", "normal"))
+            analyzer = MotionAnalyzer(settings.get("standards"), settings.get("feedback_level", "normal"),
+                                      target=exercise)
             vision = self.vision_factory(settings)
             with self._lock:
                 self.vision = vision
@@ -135,7 +139,7 @@ class TrainingService:
                 last_key = key
                 r, count, form = analyzer.update(snap)
                 if not snap.timestamp or snap.state == "waiting":
-                    self._publish(state="starting", tracking=snap.state, exercise=None,
+                    self._publish(state="starting", tracking=snap.state, reason="",
                                   phase="IDLE", fps=0, valid_fps=0, capture_fps=0, angles={}, live_cue="")
                     reasons[snap.state] += 1
                     continue
@@ -158,7 +162,7 @@ class TrainingService:
                     samples.append((snap.timestamp - started, r.exercise, count.phase, metrics))
                     last_sample = snap.timestamp
                 values = dict(state="running", tracking=snap.state, reason=r.reason,
-                              exercise=r.exercise, phase=count.phase, reps=dict(analyzer.counter.totals),
+                              phase=count.phase, reps=dict(analyzer.counter.totals),
                               mode=snap.mode, fps=snap.fps, capture_fps=snap.capture_fps,
                               valid_fps=valid_fps, processing_ms=snap.processing_ms,
                               read_ms=snap.read_ms, dropped=snap.dropped)
@@ -206,7 +210,7 @@ class TrainingService:
             except Exception:
                 log.exception("Saving failed")
                 error = "部分训练数据保存失败，请检查剩余空间和日志"
-            summary = dict(frames=total_frames, valid_frames=total_valid, reasons=dict(reasons),
+            summary = dict(exercise=exercise, frames=total_frames, valid_frames=total_valid, reasons=dict(reasons),
                            elapsed=round(time.monotonic() - started, 1),
                            infer_width=settings.get("infer_width", 320), mode=self.status().get("mode", ""))
             if times:
@@ -217,7 +221,7 @@ class TrainingService:
             except Exception:
                 log.exception("Could not finalize training data")
                 error = "保存失败，请检查剩余空间和日志"
-            self._publish(state="error" if error else "stopped", exercise=None, phase="IDLE",
+            self._publish(state="error" if error else "stopped", phase="IDLE",
                           error=error, saving=False)
 
     def benchmark(self, settings, owner):

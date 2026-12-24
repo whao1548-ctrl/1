@@ -3,7 +3,7 @@
 {% block content %}
 {% set names={'range':'活动范围','return':'还原角度','stability':'额外摆动','depth':'幅度','arm':'上臂偏角','head':'头颈角度','knee_alignment':'膝部向内偏移（腿长比）','body':'身体夹角','torso':'躯干前倾'} %}
 <div class="heading"><div><a href="{{ '/admin/runs' if g.admin_view else '/training/history' }}">← 返回记录</a>
-<h1>训练详情 #{{ result.run.id }}</h1>{% if g.admin_view %}<p>账号　{{ account or '未分配' }}</p>{% endif %}</div>
+<h1>训练详情 #{{ result.run.id }}{% if result.diagnostics.exercise %} · {{ labels[result.diagnostics.exercise] }}{% endif %}</h1>{% if g.admin_view %}<p>账号　{{ account or '未分配' }}</p>{% endif %}</div>
 {% if not g.admin_view %}<a href="/training">回到训练 →</a>{% elif result.run.status!='running' %}
 <form action="/admin/runs/{{ result.run.id }}/delete" method="post" data-confirm="永久删除本场训练的次数、评分、建议和关节采样？">{{ hidden() }}
 <button class="danger" name="confirm" value="{{ result.run.id }}">删除记录</button></form>{% endif %}</div>
@@ -13,7 +13,7 @@
 <div class="counts"><div><small>尝试</small><b>{{ result.reps|length }}</b></div><div><small>有效次数</small><b>{{ result.reps|sum(attribute='valid') }}</b></div><div><small>有效平均分</small><b>{{ '%.1f'|format(result.run.score) if result.run.score is not none else '—' }}</b></div></div>
 {% if result.samples %}<form action="/training/history/{{ result.run.id }}/samples" method="post">{{ hidden() }}<button class="secondary">导出关节采样 CSV ↓</button></form>{% endif %}
 {% set d=result.diagnostics %}
-{% if d %}<details><summary>设备表现与中断原因</summary>
+{% if d.frames is defined %}<details><summary>设备表现与中断原因</summary>
 <p>{{ d.mode }}　·　推理宽度 {{ d.infer_width }}　·　有效帧 {{ d.valid_frames }} / {{ d.frames }}　·　用时 {{ d.elapsed }} 秒</p>
 {% if d.frames %}<p>最近至多 1800 帧推理耗时中位数 {{ d.median_ms }} ms，95% 的帧不超过约 {{ d.p95_ms }} ms。</p>{% endif %}
 {% for reason,n in d.reasons.items() %}<p>{{ {'no_pose':'无人入镜','multiple_people':'多人入镜','reconnecting':'摄像头重连','waiting':'等待画面','starting':'启动中'}.get(reason, reason) }}　{{ n }}</p>{% endfor %}

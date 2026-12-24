@@ -155,7 +155,7 @@ class PortalTests(unittest.TestCase):
         self.register_and_login()
         self.trainer.vision_factory=lambda _:FakeVision()
         with patch("app.services.motion.extract_features",return_value=None):
-            post(self.user,"/api/training/start")
+            post(self.user, "/api/training/start", exercise="pushup")
             deadline = time.monotonic()+2
             while self.trainer.status()["state"]=="starting" and time.monotonic()<deadline:
                 time.sleep(.01)

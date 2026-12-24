@@ -10,3 +10,5 @@ venv/
 data/
 *.sqlite3-wal
 *.sqlite3-shm
+logs/
+*.sqlite3-shm

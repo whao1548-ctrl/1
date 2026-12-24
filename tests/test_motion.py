@@ -15,6 +15,42 @@ def feature(name, a):
 
 
 class MotionTests(unittest.TestCase):
+    def test_target_prefers_side_with_required_joints(self):
+        points = {i: Landmark(x, y, 0, 1) for i, x, y in [
+            (11,.4,.2), (23,.4,.4), (25,.45,.65), (27,.4,.9),
+            (12,.5,.2), (24,.5,.4), (14,.55,.32), (16,.6,.29), (28,.5,.9)]}
+        cfg = RecognitionConfig()
+        self.assertEqual(extract_features(points, 640, 480, cfg, "right", "squat").side, "left")
+        self.assertEqual(extract_features(points, 640, 480, cfg, "left", "curl").side, "right")
+        self.assertIsNone(extract_features(points, 640, 480, cfg, target="pushup"))
+
+    def test_target_ignores_other_exercises_and_counts_first_matching_rep(self):
+        for target in COUNTER_RULES:
+            for performed, rule in COUNTER_RULES.items():
+                with self.subTest(target=target, performed=performed):
+                    analyzer = MotionAnalyzer(target=target)
+                    forms = []
+                    for i, angle in enumerate([170, 130, rule.peak, rule.peak, 140, 170]):
+                        result, count, form = analyzer.feed(feature(performed, angle), i * .2)
+                        self.assertIn(result.exercise, (None, target))
+                        if form:
+                            forms.append(form)
+                    expected = int(target == performed)
+                    self.assertEqual(analyzer.counter.totals, {target: expected})
+                    self.assertEqual(len(forms), expected)
+
+    def test_target_discards_cycle_on_mismatch_then_recovers(self):
+        analyzer = MotionAnalyzer(target="squat")
+        sequence = [feature("squat", a) for a in (170, 130, 95, 95)]
+        sequence.append(feature("lunge", 120))
+        sequence.extend(feature("squat", a) for a in (170, 130, 90, 90, 130, 170))
+        for i, sample in enumerate(sequence):
+            _, count, form = analyzer.feed(sample, i * .15)
+            if i < len(sequence) - 1:
+                self.assertIsNone(form)
+        self.assertTrue(count.completed)
+        self.assertEqual(count.reps, 1)
+
     def test_first_reps_and_bottom_entry(self):
         for name, rule in COUNTER_RULES.items():
             for start in (True, False):

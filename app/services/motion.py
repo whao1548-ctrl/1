@@ -9,8 +9,12 @@ from app.services.form_evaluator import CycleEvaluator
 
 
 class MotionAnalyzer:
-    def __init__(self, standards=None, feedback_level='normal'):
+    def __init__(self, standards=None, feedback_level="normal", target=None):
         rules, targets = training_rules(standards or {})
+        self.target = target
+        if target is not None:
+            rules = {target: rules[target]}
+            targets = {target: targets[target]}
         self.recognizer = ExerciseRecognizer()
         self.counter = ExerciseCounter(rules)
         self.evaluator = CycleEvaluator(rules, targets, feedback_level)
@@ -34,7 +38,7 @@ class MotionAnalyzer:
         f = None
         if snap.state == "tracking":
             f = extract_features(snap.points, snap.width, snap.height,
-                                 self.recognizer.config, self.side)
+                                 self.recognizer.config, self.side, self.target)
         return self.feed(f, snap.timestamp, snap.state)
 
     def feed(self, f, t, state="tracking"):
@@ -51,9 +55,11 @@ class MotionAnalyzer:
             return Recognition(None, 0, state), CountResult(None, "IDLE", 0), None
 
         active = self.counter.exercise
-        missing = (not f or (active in ("squat", "lunge") and
+        required = self.target or active
+        missing = (not f or (required in ("squat", "lunge") and
                              (f.knee is None or f.foot_separation is None)) or
-                   (active in ("pushup", "curl") and f.elbow is None))
+                   (required in ("pushup", "curl") and f.elbow is None)
+                   or (required == "pushup" and f.hip is None))
         if missing:
             if self.last is not None and 0 < t - self.last <= 0.35:
                 self.paused = True
@@ -63,6 +69,19 @@ class MotionAnalyzer:
             return Recognition(None, 0, "关键点不足", f), CountResult(None, "IDLE", 0), None
         self.paused = False
         self.last, self.side = t, f.side
+        # A selected exercise goes straight to its own posture and cycle checks.
+        # Only offline diagnostics use automatic classification and replay.
+        if self.target is not None:
+            if not compatible(self.target, f, cfg):
+                self.reset()
+                return (Recognition(None, 0, "请调整到所选动作的起始姿势", f),
+                        CountResult(None, "PAUSED", 0), None)
+            r = Recognition(self.target, f.visibility, reason or "姿势匹配", f)
+            count = self.counter.update_recognition(r, t)
+            if count.phase == "IDLE" and not self.counter.armed:
+                r = replace(r, reason="请先回到起始姿势")
+            return r, count, self.evaluator.update(r, count)
+
         r = self.recognizer.update_features(f, t)
         if reason:
             r = replace(r, reason=reason)

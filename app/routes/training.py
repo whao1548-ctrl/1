@@ -83,9 +83,12 @@ def status():
 
 @training.post("/api/training/start")
 def start():
+    choices = request.form.getlist("exercise")
+    if len(choices) != 1 or choices[0] not in LABELS:
+        return jsonify(error="请选择一个训练动作"), 400
     settings = current_app.extensions["workout_store"].get_settings()
     settings["standards"] = repo().standards()
-    ok = service().start(settings, g.user["id"])
+    ok = service().start(settings, g.user["id"], choices[0])
     return jsonify(started=ok), 200 if ok else 409
 
 

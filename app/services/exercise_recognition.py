@@ -43,7 +43,8 @@ SIDES = {
 
 
 def extract_features(points: dict[int, Landmark], width: int, height: int,
-                     config: RecognitionConfig, previous_side: str | None = None) -> Features | None:
+                     config: RecognitionConfig, previous_side: str | None = None,
+                     target: str | None = None) -> Features | None:
     """Use one visible side for angles and both legs only for foot separation."""
     def usable(index):
         p = points.get(index)
@@ -55,6 +56,13 @@ def extract_features(points: dict[int, Landmark], width: int, height: int,
         legs = usable(kn) and usable(an)
         arms = usable(el) and usable(wr)
         if not (usable(sh) and usable(hp) and (arms or legs)):
+            continue
+        # Prefer a side with the joints needed for the selected movement.
+        if target in ("squat", "lunge") and not legs:
+            continue
+        if target in ("curl", "pushup") and not arms:
+            continue
+        if target == "pushup" and not usable(kn):
             continue
         visible = [i for i in indices if usable(i)]
         quality = sum(points[i].visibility for i in visible) / len(visible)

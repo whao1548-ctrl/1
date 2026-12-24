@@ -82,8 +82,8 @@ class TrainingTests(unittest.TestCase):
             return Features("left", points[1], None, 10, 0.1, 0.9, hip_knee_height=0.1)
 
         with patch("app.services.motion.extract_features", features):
-            self.assertTrue(self.trainer.start({"voice": False}, 1))
-            self.assertFalse(self.trainer.start({}, 1))
+            self.assertTrue(self.trainer.start({"voice": False}, 1, "squat"))
+            self.assertFalse(self.trainer.start({}, 1, "curl"))
             deadline = time.monotonic() + 3
             while vision.index < 14 and time.monotonic() < deadline:
                 time.sleep(0.02)
@@ -122,7 +122,7 @@ class TrainingTests(unittest.TestCase):
         def features(points, *_):
             return Features("left", points[1], None, 40, 0.1, 0.9)
         with patch("app.services.motion.extract_features", features):
-            self.assertTrue(post(self.admin, "/api/training/start").json["started"])
+            self.assertTrue(post(self.admin, "/api/training/start", exercise="squat").json["started"])
             deadline = time.monotonic() + 2
             while vision.index < 14 and time.monotonic() < deadline:
                 time.sleep(.01)
@@ -133,6 +133,25 @@ class TrainingTests(unittest.TestCase):
         ranges = [d for d in detail["reps"][0]["details"]["dimensions"] if d["name"] == "range"]
         self.assertEqual(ranges[0]["rule"], ">= 100")
         self.assertTrue(any(e["n"] == 2 for e in detail["errors"]))
+
+    def test_training_requires_one_exercise_and_locks_it_until_stop(self):
+        url = "/api/training/start"
+        for fields in ({}, {"exercise": "auto"}, {"exercise": ["squat", "curl"]}):
+            self.assertEqual(post(self.admin, url, **fields).status_code, 400)
+        self.assertFalse(self.repo.runs(1))
+
+        self.trainer.vision_factory = lambda settings: FakeVision()
+        with patch("app.services.motion.extract_features", return_value=None):
+            for name in ("curl", "lunge"):
+                self.assertEqual(post(self.admin, url, exercise=name).status_code, 200)
+                self.assertEqual(post(self.admin, url, exercise="squat").status_code, 409)
+                state = self.admin.get("/api/training/status").json
+                self.assertEqual(state["exercise"], name)
+                self.assertEqual(state["reps"], {name: 0})
+                self.assertTrue(self.trainer.stop())
+                saved = self.repo.detail(state["run_id"], 1)
+                self.assertEqual(saved["diagnostics"]["exercise"], name)
+                self.assertFalse(saved["reps"])
 
     def test_access_and_isolation(self):
         user = self.app.test_client()
@@ -148,7 +167,7 @@ class TrainingTests(unittest.TestCase):
         self.assertEqual(user.get("/export.csv").status_code, 403)
         self.trainer.vision_factory = lambda settings: FakeVision()
         with patch("app.services.motion.extract_features", return_value=None):
-            self.assertTrue(post(self.admin, "/api/training/start").json["started"])
+            self.assertTrue(post(self.admin, "/api/training/start", exercise="squat").json["started"])
             deadline = time.monotonic() + 2
             while self.trainer.status()["state"] == "starting" and time.monotonic() < deadline:
                 time.sleep(0.02)
@@ -174,7 +193,7 @@ class TrainingTests(unittest.TestCase):
         self.trainer.vision_factory = vision
         with patch("app.services.benchmark.measure", measure):
             self.assertEqual(post(self.admin, "/api/benchmark").status_code, 200)
-            self.assertFalse(self.trainer.start({}, 1))
+            self.assertFalse(self.trainer.start({}, 1, "curl"))
             self.assertEqual(post(self.admin, "/api/training/stop").status_code, 409)
             self.trainer._thread.join(timeout=2)
             self.assertEqual(widths, [320, 480, 640])

@@ -10,17 +10,29 @@
 <g stroke-width="5"><circle cx="123" cy="36" r="9"/><path d="M112 55L96 88L131 99L124 130H142 M96 88L81 116L57 129 M112 55L133 70L157 60 M112 55L87 61L75 86"/></g>
 <g fill="currentColor"><circle cx="96" cy="88" r="5"/><circle cx="131" cy="99" r="5"/><circle cx="112" cy="55" r="5"/><circle cx="133" cy="70" r="5"/></g>
 </svg>
-<strong>侧身站好，让全身进入画面</strong><span>开始训练后，系统会自动识别动作</span>
+<strong>侧身站好，让全身进入画面</strong><span id="setup-guide">先选一个动作，再开始训练</span>
 </div>
 <img id="video" alt="实时摄像头画面" hidden>
 <div id="pose-overlay" hidden><span id="pose-angles"></span><strong id="pose-cue"></strong></div>
 <label class="mirror"><input type="checkbox" id="mirror"> 镜像显示</label>
 </div>
 <div class="control">
-<div class="row"><small>当前动作</small><span id="phase">待机</span></div>
-<h2 id="exercise">等待识别</h2>
-<div class="counts">{% for key,label in labels.items() %}<div data-name="{{ key }}"><small>{{ label }}</small><b id="count-{{ key }}">0</b></div>{% endfor %}</div>
-<div class="cue"><small id="score-label">动作反馈</small> <b id="score"></b><p id="feedback" aria-live="polite">完成一次动作后，这里会显示评分与建议。</p></div>
+<fieldset id="exercise-picker" disabled>
+<legend>选择本次训练动作</legend>
+<div class="exercise-options">
+{% for key,label in labels.items() %}
+<label><input type="radio" name="training-exercise" value="{{ key }}">{{ label }}</label>
+{% endfor %}
+</div>
+</fieldset>
+<div id="session-exercise" hidden>
+<div class="row"><small>本次训练</small><span id="phase">准备</span></div>
+<h2 id="exercise"></h2>
+<div class="training-advice"><small>动作建议</small><p id="feedback" aria-live="polite"></p></div>
+<div class="training-total"><span>累计有效次数</span><b id="rep-count">0</b></div>
+<p id="tracking-guide" role="status"></p>
+</div>
+<div class="cue"><small id="score-label">动作反馈</small> <b id="score"></b><p id="score-feedback" hidden></p></div>
 <p id="error" role="alert"></p>
 <a id="last-result" hidden>查看本次训练详情 →</a>
 <div class="buttons"><button id="start" disabled>开始训练</button><button class="secondary" id="stop" disabled>结束训练</button></div>
@@ -29,7 +41,7 @@
 <details class="panel performance"><summary>设备表现 <span id="rates">等待摄像头启动</span></summary>
 {% if single %}<p>当前仅检测一人，无法提醒多人入镜。管理员可在系统管理中开启多人提醒。</p>{% endif %}
 <p id="timing">开始后显示实际视频格式和推理耗时。</p>
-<p>有效帧只统计已确认动作并进入计数器的画面。静止、无人或正在确认动作时，这个数可能为零。</p></details>
+<p>有效帧只统计已确认动作并进入计数器的画面。无人或姿势不匹配时，这个数可能为零。</p></details>
 <div class="grid">
 <section class="panel" id="goals">
 <div class="row"><h2>今日目标</h2><small id="today">{{ data.progress.day }}</small></div>

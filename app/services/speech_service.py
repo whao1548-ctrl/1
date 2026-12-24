@@ -8,7 +8,6 @@ from pathlib import Path
 import sys
 import tempfile
 import queue
-import shutil
 import subprocess
 import threading
 import time
@@ -30,7 +29,11 @@ class SpeechService:
         self._thread = None
         self._sequence = 0
         self._process = None
-        self._piper_model = os.environ.get("WORKOUT_PIPER_MODEL", "")
+        voice_dir = Path.home() / ".local/share/workout-voice"
+        self._piper_model = Path(os.environ.get("WORKOUT_PIPER_MODEL") or
+                                 voice_dir / "zh_CN-huayan-medium.onnx")
+        installed = voice_dir / "venv/bin/piper"
+        self._piper = [str(installed)] if installed.is_file() else [sys.executable, "-m", "piper"]
 
     def start(self):
         if not self.enabled or self._thread and self._thread.is_alive():
@@ -74,26 +77,19 @@ class SpeechService:
                 self._process = None
 
     def _play(self, text, cache_dir):
-        if self._piper_model:
-            if not Path(self._piper_model).is_file():
-                raise FileNotFoundError(self._piper_model)
-            wav = Path(cache_dir) / (hashlib.sha256(text.encode()).hexdigest() + ".wav")
-            if not wav.exists():
-                self._command(
-                    [sys.executable, "-m", "piper_tts", "-m", self._piper_model,
-                     "-f", str(wav), "--volume", str(self.volume / 100)],
-                    input=text + "\n", text=True, encoding="utf-8",
-                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                    timeout=30, check=True,
-                )
-            self._command(["aplay", "-q", str(wav)], timeout=20, check=True)
-        else:
-            executable = shutil.which("espeak-ng")
-            if not executable:
-                raise FileNotFoundError("espeak-ng")
-            self._command([executable, "-v", "cmn", "-a", str(self.volume), text],
-                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                           timeout=15, check=True)
+        if not self._piper_model.is_file():
+            raise FileNotFoundError("请先运行项目文件夹里的 Install-Voice.sh")
+        wav = Path(cache_dir) / (hashlib.sha256(text.encode()).hexdigest() + ".wav")
+        if not wav.is_file():
+            staging = wav.with_suffix(".tmp")
+            self._command(
+                [*self._piper, "-m", str(self._piper_model), "-f", str(staging),
+                 "--volume", str(self.volume / 100)],
+                input=text + "\n", text=True, encoding="utf-8", timeout=30)
+            if self._stop.is_set():
+                return
+            staging.replace(wav)
+        self._command(["aplay", "-q", str(wav)], timeout=20)
 
     def _run(self):
         with tempfile.TemporaryDirectory(prefix="workout-speech-") as cache_dir:

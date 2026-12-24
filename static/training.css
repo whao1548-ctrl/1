@@ -50,3 +50,19 @@ progress::-moz-progress-bar{background:var(--accent)}
 #pose-overlay{position:absolute;left:10px;bottom:56px;max-width:calc(100% - 20px);background:#111d;color:white;padding:6px 10px;border-radius:6px;pointer-events:none}
 #pose-overlay span,#pose-overlay strong{display:block}
 #pose-cue{color:#d3f48e}
+
+#exercise-picker{border:0;min-width:0;padding:0;margin:0 0 20px}
+#exercise-picker legend{font-size:19px;font-weight:650;padding:0;margin-bottom:12px}
+.exercise-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.exercise-options label{display:flex;gap:9px;align-items:center;border:1px solid var(--line);border-radius:10px;background:#222722;min-height:52px;padding:10px 12px;cursor:pointer}
+.exercise-options input{margin:0;width:17px;height:17px;min-height:0;flex:none}
+.exercise-options label:has(:checked){background:#303e22;border-color:var(--accent);color:var(--accent)}
+#exercise-picker:disabled label{opacity:.65;cursor:default}
+#tracking-guide{font-size:15px}
+
+.training-advice{background:#303e22;border-radius:10px;padding:16px 20px;text-align:center}
+.training-advice small{font-size:16px;color:#d4dec8}
+.training-advice p{font-weight:700;font-size:clamp(26px,3vw,38px);line-height:1.35;color:#e7ffc6;margin:6px 0 0;overflow-wrap:anywhere}
+.training-total{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:16px 0 8px}
+.training-total span{font-size:clamp(20px,2vw,26px);font-weight:600}
+.training-total b{font-size:clamp(36px,4vw,52px);line-height:1.1;color:var(--accent);font-variant-numeric:tabular-nums}

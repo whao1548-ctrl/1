@@ -83,12 +83,13 @@ class TrainingRepository:
                 score=(SELECT avg(score) FROM repetitions WHERE valid AND run_id=training_runs.id)
                 WHERE status='running'""", (utc_now(),))
 
-    def start(self, user_id):
+    def start(self, user_id, exercise=None):
         with self.connect() as db:
             db.execute("UPDATE training_sequence SET last_id=last_id+1")
-            rid = db.execute("""INSERT INTO training_runs(id,started_at,status,user_id)
-                              SELECT last_id,?,'running',? FROM training_sequence""",
-                             (utc_now(), user_id)).lastrowid
+            diagnostics = json.dumps({"exercise": exercise}) if exercise else None
+            rid = db.execute("""INSERT INTO training_runs(id,started_at,status,user_id,diagnostics)
+                              SELECT last_id,?,'running',?,? FROM training_sequence""",
+                             (utc_now(), user_id, diagnostics)).lastrowid
             db.execute("INSERT INTO audit_events(created_at,actor,action,subject) VALUES (?,?,'开始训练',?)",
                        (utc_now(), user_id, rid))
             return rid
