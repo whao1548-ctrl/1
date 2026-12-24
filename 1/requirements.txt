@@ -1,0 +1,7 @@
+# Install Picamera2 from Raspberry Pi OS apt when using the official CSI camera.
+# On Raspberry Pi OS: sudo apt install python3-picamera2 python3-opencv python3-numpy
+mediapipe
+numpy
+opencv-python
+Flask>=3.0,<4
+
